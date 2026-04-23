@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>FHSS Pattern Viewer</title>
+<style>
+body{
+    background:black;
+    color:white;
+    font-family:Arial;
+    padding:20px;
+}
+</style>
+</head>
+<body>
+
+<h2>FHSS Generated Pattern</h2>
+<div id="output"></div>
+
+<script>
+const data = JSON.parse(localStorage.getItem("fhssPattern") || "[]");
+
+document.getElementById("output").innerHTML =
+    data.length
+    ? data.map((v,i)=>`Packet ${i+1}: Hop ${v}`).join("<br>")
+    : "No pattern found";
+</script>
+
+</body>
+</html>

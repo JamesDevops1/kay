@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Wireless Network Simulation</title>
+
+<style>
+/* ========== SCROLLING: vertical scroll enabled (was overflow:hidden — blocked FHSS UI below canvas) ========== */
+body{
+    margin:0;
+    background:black;
+    color:white;
+    font-family:Arial;
+    overflow-x:hidden;
+    overflow-y:auto;
+    min-height:100%;
+}
+.nodeIcon{
+    position:absolute;
+    width:90px;
+}
+
+#senderIcon{
+    left:105px;
+    top:45%;
+}
+
+#receiverIcon{
+    right:105px;
+    top:45%;
+}
+canvas{ display:block; }
+#fhssCanvas{
+    display:none;
+    width:100%;
+    height:500px;
+    background:#000;
+    margin:30px 0 24px;
+}
+
+.label{
+    position:absolute;
+    font-size:18px;
+    font-weight:bold;
+}
+
+#senderLabel{ left:120px; top:60%; }
+#receiverLabel{ right:120px; top:60%; }
+
+#controlPanel{
+    position:absolute;
+    top:20px;
+    left:20px;
+    border:1px solid white;
+    padding:15px;
+}
+
+input{
+    background:black;
+    color:white;
+    border:1px solid white;
+}
+
+.info{
+    margin-top:8px;
+    font-size:14px;
+}
+
+#actualPanel{
+    position:absolute;
+    top:20px;
+    right:20px;
+    border:1px solid white;
+    padding:15px;
+    max-width:260px;
+}
+
+/* ========== FHSS: document-flow section below canvas (no fixed overlay on simulation) ========== */
+#fhssSection{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:16px 12px 100px;
+    box-sizing:border-box;
+    overflow:visible;
+}
+#fhssControls{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    width:100%;
+    max-width:360px;
+}
+#applyFhssBtn{
+    background:black;
+    color:white;
+    border:1px solid white;
+    padding:8px 16px;
+    font-family:Arial;
+    font-size:14px;
+    cursor:pointer;
+}
+#applyFhssBtn:hover{
+    background:rgba(255,255,255,0.12);
+}
+
+/* ========== ADDED: DOM-based FHSS hop dropdown (below Apply FHSS; expands layout — not canvas overlay) ========== */
+.fhss-hop-dropdown{
+    margin-top:10px;
+    width:100%;
+    border:1px solid white;
+    background:black;
+    box-sizing:border-box;
+}
+.fhss-hop-option{
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    margin:0;
+    padding:10px 14px;
+    border:none;
+    border-bottom:1px solid rgba(255,255,255,0.35);
+    background:black;
+    color:white;
+    font-family:Arial;
+    font-size:14px;
+    text-align:left;
+    cursor:pointer;
+}
+.fhss-hop-option:last-child{
+    border-bottom:none;
+}
+.fhss-hop-option:hover{
+    background:rgba(255,255,255,0.14);
+}
+
+/* ========== FHSS interaction panel (Step 2 UI — matches control panel chrome; flows below dropdown) ========== */
+#fhssInteractionPanel{
+    margin-top:16px;
+    width:100%;
+    max-width:min(420px, calc(100vw - 40px));
+    border:1px solid white;
+    padding:15px;
+    display:none;
+    background:black;
+    box-sizing:border-box;
+}
+#fhssInteractionPanel .fhss-data-size-block{
+    margin-top:10px;
+}
+#fhssInteractionPanel .fhss-data-size-block input{
+    margin-top:6px;
+    width:100%;
+    max-width:280px;
+    box-sizing:border-box;
+}
+#fhssPatternChoiceRow{
+    display:none;
+    margin-top:12px;
+}
+#fhssPatternChoiceRow.fhss-pattern-row-visible{
+    display:block;
+}
+.fhss-mini-btn{
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    margin-top:8px;
+    background:black;
+    color:white;
+    border:1px solid white;
+    padding:8px 12px;
+    font-family:Arial;
+    font-size:13px;
+    cursor:pointer;
+    text-align:center;
+}
+.fhss-mini-btn:hover{
+    background:rgba(255,255,255,0.12);
+}
+.fhss-mini-btn:disabled{
+    opacity:0.45;
+    cursor:not-allowed;
+}
+
+/* ========== FHSS: step-by-step manual pattern input (DOM only) ========== */
+#fhssManualPatternSection{
+    display:none;
+    margin-top:14px;
+    padding-top:12px;
+    border-top:1px solid rgba(255,255,255,0.25);
+}
+#fhssManualPatternSection.fhss-manual-pattern-visible{
+    display:block;
+}
+#fhssPatternStepLabel{
+    margin-bottom:8px;
+}
+#fhssManualPatternSection .fhss-pattern-step-row{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+    margin-top:4px;
+}
+#fhssPatternStepInput{
+    width:100px;
+    max-width:40%;
+    box-sizing:border-box;
+    background:black;
+    color:white;
+    border:1px solid white;
+    padding:6px 8px;
+    font-family:Arial;
+    font-size:14px;
+}
+#fhssPatternStepInput:disabled{
+    opacity:0.45;
+    cursor:not-allowed;
+}
+#fhssPatternInvalidHint{
+    font-size:12px;
+    color:#ff6b6b;
+    white-space:nowrap;
+}
+#fhssPatternCompleteMsg{
+    margin-top:10px;
+    color:#7dffb3;
+    font-size:14px;
+}
+#fhssPatternCompleteMsg:not([hidden]){
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+}
+#fhssViewPatternBtn{
+    background:black;
+    color:#7dffb3;
+    border:1px solid #7dffb3;
+    padding:4px 10px;
+    font-family:Arial;
+    font-size:13px;
+    cursor:pointer;
+}
+#fhssViewPatternBtn:hover{
+    background:rgba(125,255,179,0.12);
+}
+#fhssSimControls{
+    margin-top:15px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+}
+#fhssSimControls button{
+    background:black;
+    color:white;
+    border:1px solid white;
+    padding:6px 12px;
+    font-family:Arial;
+    font-size:13px;
+    cursor:pointer;
+}
+#fhssSimControls button:disabled{
+    opacity:0.45;
+    cursor:not-allowed;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="senderLabel" class="label">SENDER</div>
+<div id="receiverLabel" class="label">RECEIVER</div>
+<img id="senderIcon" class="nodeIcon" src="sender.png">
+<img id="receiverIcon" class="nodeIcon" src="sender.png">
+
+<div id="controlPanel">
+    Data Size (KB):
+    <input id="dataInput" type="number" value="1000">
+    <button onclick="startTransmission()">START</button>
+
+    <div class="info" id="packetInfo"></div>
+    <div class="info" id="timeInfo"></div>
+    <div class="info" id="bandwidthInfo"></div>
+    <div class="info" id="throughputInfo"></div>
+    <div class="info" id="latencyInfo"></div>
+    <div class="info" id="jitterInfo"></div>
+</div>
+
+<div id="actualPanel">
+    <div class="info"><strong>Actual Metrics</strong></div>
+    <div class="info" id="actualTotalPackets"></div>
+    <div class="info" id="actualDataSize"></div>
+    <div class="info" id="actualDeliveryTime"></div>
+    <div class="info" id="actualBandwidth"></div>
+    <div class="info" id="actualThroughput"></div>
+    <div class="info" id="actualLatency"></div>
+    <div class="info" id="actualJitter"></div>
+</div>
+<canvas id="network"></canvas>
+
+<!-- ========== FHSS UI block: below canvas in document flow (scrollable); DOM dropdown replaces canvas menu ========== -->
+<div id="fhssSection">
+    <div id="fhssControls">
+        <button type="button" id="applyFhssBtn">Apply FHSS</button>
+        <!-- ADDED: DOM hop dropdown — opens downward under button (showFhssMenu toggles visibility) -->
+        <div id="fhssHopDropdown" class="fhss-hop-dropdown" hidden aria-hidden="true">
+            <button type="button" class="fhss-hop-option" data-fhss-hops="2">2 Frequency Hopping Pattern</button>
+            <button type="button" class="fhss-hop-option" data-fhss-hops="3">3 Frequency Hopping Pattern</button>
+            <button type="button" class="fhss-hop-option" data-fhss-hops="4">4 Frequency Hopping Pattern</button>
+            <button type="button" class="fhss-hop-option" data-fhss-hops="5">5 Frequency Hopping Pattern</button>
+        </div>
+    </div>
+    <!-- Interaction panel follows dropdown in layout (pushes page height when visible) -->
+    <div id="fhssInteractionPanel" aria-hidden="true">
+        <div class="info" id="fhssSelectedHopSummary"></div>
+        <div class="fhss-data-size-block">
+            <label for="fhssDataSizeInput">Enter Data Size:</label><br>
+            <input id="fhssDataSizeInput" type="number" min="1" step="any" inputmode="decimal">
+        </div>
+        <div id="fhssPatternChoiceRow">
+            <button type="button" id="fhssBtnSelectPattern" class="fhss-mini-btn">Select Frequency Hopping Pattern</button>
+            <button type="button" id="fhssBtnAutoPattern" class="fhss-mini-btn">Auto Generate Frequency Hopping Pattern</button>
+        </div>
+        <div id="fhssManualPatternSection" aria-live="polite">
+            <div class="info" id="fhssPatternStepLabel"></div>
+            <div class="fhss-pattern-step-row">
+                <input type="number" id="fhssPatternStepInput" min="1" step="1" inputmode="numeric" autocomplete="off" aria-label="FHSS pattern frequency step">
+                <span id="fhssPatternInvalidHint" hidden>Invalid frequency</span>
+            </div>
+            <div class="info" id="fhssPatternCompleteMsg" hidden>
+                <span id="fhssPatternCompleteText"></span>
+                <button type="button" id="fhssViewPatternBtn" style="margin-left:10px; display:none;">View Pattern</button>
+            </div>
+            <div id="fhssSimControls">
+                <button id="fhssStartBtn">▶ Start</button>
+                <button id="fhssPauseBtn" disabled>⏸ Pause</button>
+                <button id="fhssResetBtn" disabled>🔄 Reset</button>
+            </div>
+        </div>
+    </div>
+</div>
+<canvas id="fhssCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("network");
+const ctx = canvas.getContext("2d");
+const fhssCanvas = document.getElementById("fhssCanvas");
+const fhssCtx = fhssCanvas.getContext("2d");
+
+canvas.addEventListener("mousemove",(e)=>{
+
+const rect = canvas.getBoundingClientRect();
+const mouseX = e.clientX - rect.left;
+const mouseY = e.clientY - rect.top;
+
+// ===== menu hover tracking (visual only) =====
+hoveredMenu = null;
+hoveredMenuItem = -1;
+
+if(showJammerTypeMenu){
+    const optionH = 22;
+    const w = 120;
+    if(mouseX >= menuX - 10 && mouseX <= menuX + w){
+        if(mouseY >= menuY && mouseY < menuY + optionH * 3){
+            hoveredMenu = "jammerType";
+            hoveredMenuItem = Math.floor((mouseY - menuY) / optionH);
+        }
+    }
+} else if(showStrengthMenu){
+    const optionH = 22;
+    const w = 60;
+    if(mouseX >= menuX - 10 && mouseX <= menuX + w){
+        if(mouseY >= menuY && mouseY < menuY + optionH * 4){
+            hoveredMenu = "strength";
+            hoveredMenuItem = Math.floor((mouseY - menuY) / optionH);
+        }
+    }
+} else if(showRandomSleepMenu){
+    const optionH = 22;
+    const w = 80;
+    if(mouseX >= menuX - 10 && mouseX <= menuX + w){
+        if(mouseY >= menuY && mouseY < menuY + optionH * 4){
+            hoveredMenu = "randomSleep";
+            hoveredMenuItem = Math.floor((mouseY - menuY) / optionH);
+        }
+    }
+} else if(showReactiveDistanceMenu){
+    const optionH = 22;
+    const w = 90;
+    if(mouseX >= menuX - 10 && mouseX <= menuX + w){
+        if(mouseY >= menuY && mouseY < menuY + optionH * 4){
+            hoveredMenu = "reactiveDistance";
+            hoveredMenuItem = Math.floor((mouseY - menuY) / optionH);
+        }
+    }
+}
+/* REMOVED: canvas-based FHSS menu hover — FHSS hop menu is now DOM (#fhssHopDropdown), not drawn in drawMenus() */
+
+// ===== jammer hover/remove UX (only interaction changes) =====
+if(!jammer) return;
+
+const distance = Math.hypot(mouseX - jammer.x, mouseY - jammer.y);
+isHoveringJammer = distance < JAMMER_HOVER_RADIUS;
+
+if(isHoveringJammer){
+    if(!hoverStartTime) hoverStartTime = Date.now();
+    // Show quickly (no 2s wait). Small delay reduces accidental flicker.
+    if(!showRemoveButton && (Date.now() - hoverStartTime) >= REMOVE_HOVER_DELAY_MS){
+        showRemoveButton = true;
+    }
+} else {
+    hoverStartTime = null;
+    showRemoveButton = false;
+}
+
+});
+canvas.addEventListener("click",(e)=>{
+
+const rect = canvas.getBoundingClientRect();
+const mouseX = e.clientX - rect.left;
+const mouseY = e.clientY - rect.top;
+
+// Check if clicking remove X
+if(jammer && showRemoveButton){
+
+    // Use the current drawn button bounds (+ padding) for reliable hit testing.
+    const b = removeButtonBounds;
+    const pad = REMOVE_HIT_PADDING_PX;
+    if(b && mouseX >= (b.x - pad) && mouseX <= (b.x + b.w + pad) && mouseY >= (b.y - pad) && mouseY <= (b.y + b.h + pad)){
+        jammer = null;
+        showRemoveButton = false;
+        hoverStartTime = null;
+        removeButtonBounds = null;
+        isHoveringJammer = false;
+        return;
+    }
+
+}
+/* REMOVED: canvas click handling for FHSS hop menu — selection is handled by DOM buttons in #fhssHopDropdown (see setupFhssHopDropdown) */
+
+clickX = mouseX;
+clickY = mouseY;
+
+let onPath = false;
+
+for(let t = 0; t <= 1; t += 0.02){
+
+    let x = sender.x + (receiver.x - sender.x) * t;
+    let curveDepth = 250;
+    let y = sender.y + curveDepth * Math.sin(Math.PI * t);
+
+    let distance = Math.hypot(mouseX - x, mouseY - y);
+
+    if(distance < 20){
+        onPath = true;
+        break;
+    }
+}
+
+if(onPath && !showAddMenu && !showJammerTypeMenu && !showStrengthMenu && !showRandomSleepMenu && !showReactiveDistanceMenu && !jammer){
+    /* ========== ADDED: dismiss FHSS menu when starting jammer placement flow ========== */
+    showFhssMenu = false;
+    syncFhssHopDropdown();
+    /* FHSS interaction panel hide (UI only — does not alter simulation state) */
+    showFhssInteractionPanel = false;
+    fhssShowPatternActions = false;
+    refreshFhssInteractionPanel();
+    pathClickX = mouseX;
+    pathClickY = mouseY;
+    showAddMenu = true;
+    return;
+}
+
+if(showAddMenu){
+    showAddMenu = false;
+    menuX = mouseX;
+    menuY = mouseY + 5;
+    showJammerTypeMenu = true;
+    return;
+}
+
+// Jammer type selection: Constant / Random / Reactive
+if(showJammerTypeMenu){
+    const optionH = 22;
+    const w = 120;
+    if(mouseX >= menuX - 10 && mouseX <= menuX + w){
+        if(mouseY >= menuY && mouseY < menuY + optionH){
+            // Constant Jammer → show strength menu
+            showJammerTypeMenu = false;
+            showStrengthMenu = true;
+        } else if(mouseY >= menuY + optionH && mouseY < menuY + optionH * 2){
+            // Random Jammer → show sleep time menu
+            showJammerTypeMenu = false;
+            showRandomSleepMenu = true;
+        } else if(mouseY >= menuY + optionH * 2 && mouseY < menuY + optionH * 3){
+            // Reactive Jammer → show distance menu
+            showJammerTypeMenu = false;
+            showReactiveDistanceMenu = true;
+        }
+    }
+    return;
+}
+
+// Jammer strength selection (constant jammer only)
+if(showStrengthMenu){
+    let strength = null;
+    if(mouseY >= menuY && mouseY < menuY + 22) strength = 0.15;
+    else if(mouseY >= menuY + 22 && mouseY < menuY + 44) strength = 0.35;
+    else if(mouseY >= menuY + 44 && mouseY < menuY + 66) strength = 0.60;
+    else if(mouseY >= menuY + 66 && mouseY < menuY + 88) strength = 0.85;
+
+    if(strength !== null && mouseX >= menuX - 10 && mouseX <= menuX + 60){
+        selectedJammerStrength = strength;
+        jammer = {
+            x: pathClickX,
+            y: pathClickY,
+            type: "constant",
+            strength: strength,
+            jammerActive: true
+        };
+        showStrengthMenu = false;
+    }
+    return;
+}
+
+// Random jammer: sleep time selection (0.2s, 0.5s, 1s, 2s)
+if(showRandomSleepMenu){
+    const sleepOptions = [0.2, 0.5, 1, 2];
+    const optionH = 22;
+    const w = 80;
+    if(mouseX >= menuX - 10 && mouseX <= menuX + w){
+        let sleepTime = null;
+        if(mouseY >= menuY && mouseY < menuY + optionH) sleepTime = 0.2;
+        else if(mouseY >= menuY + optionH && mouseY < menuY + optionH * 2) sleepTime = 0.5;
+        else if(mouseY >= menuY + optionH * 2 && mouseY < menuY + optionH * 3) sleepTime = 1;
+        else if(mouseY >= menuY + optionH * 3 && mouseY < menuY + optionH * 4) sleepTime = 2;
+        if(sleepTime !== null){
+            jammer = {
+                x: pathClickX,
+                y: pathClickY,
+                type: "random",
+                sleepTime: sleepTime,
+                jammerActive: false
+            };
+            randomJammerPhase = "sleep";
+            randomJammerPhaseStartTime = Date.now();
+            showRandomSleepMenu = false;
+        }
+    }
+    return;
+}
+
+// Reactive jammer: distance selection (0.1m, 0.3m, 0.6m, 0.9m)
+if(showReactiveDistanceMenu){
+    const distances = [0.1, 0.3, 0.6, 0.9];
+    const perpendicularOffsetsPx = {
+        0.1: 40,
+        0.3: 80,
+        0.6: 120,
+        0.9: 160
+    };
+    const optionH = 22;
+    const w = 90;
+    if(mouseX >= menuX - 10 && mouseX <= menuX + w){
+        let selectedDistance = null;
+        if(mouseY >= menuY && mouseY < menuY + optionH) selectedDistance = 0.1;
+        else if(mouseY >= menuY + optionH && mouseY < menuY + optionH * 2) selectedDistance = 0.3;
+        else if(mouseY >= menuY + optionH * 2 && mouseY < menuY + optionH * 3) selectedDistance = 0.6;
+        else if(mouseY >= menuY + optionH * 3 && mouseY < menuY + optionH * 4) selectedDistance = 0.9;
+
+        if(selectedDistance !== null){
+            const offset = perpendicularOffsetsPx[selectedDistance];
+
+            // Project the stored path click to the actual curve point, then offset
+            // the jammer along the curve's normal (perpendicular) direction.
+            const dx = (receiver.x - sender.x);
+            const curveDepth = 250;
+            const curvePoint = (t) => ({
+                x: sender.x + dx * t,
+                y: sender.y + curveDepth * Math.sin(Math.PI * t)
+            });
+            const curveTangent = (t) => ({
+                x: dx,
+                y: curveDepth * Math.PI * Math.cos(Math.PI * t)
+            });
+
+            // Find closest point on the curve to the click (coarse + local refine)
+            let bestT = 0;
+            let bestD2 = Infinity;
+            for(let t = 0; t <= 1; t += 0.002){
+                const p = curvePoint(t);
+                const vx = pathClickX - p.x;
+                const vy = pathClickY - p.y;
+                const d2 = vx*vx + vy*vy;
+                if(d2 < bestD2){
+                    bestD2 = d2;
+                    bestT = t;
+                }
+            }
+            let step = 0.002;
+            for(let i = 0; i < 8; i++){
+                const candidates = [bestT - step, bestT, bestT + step];
+                for(const t of candidates){
+                    if(t < 0 || t > 1) continue;
+                    const p = curvePoint(t);
+                    const vx = pathClickX - p.x;
+                    const vy = pathClickY - p.y;
+                    const d2 = vx*vx + vy*vy;
+                    if(d2 < bestD2){
+                        bestD2 = d2;
+                        bestT = t;
+                    }
+                }
+                step *= 0.5;
+            }
+
+            const p = curvePoint(bestT);
+            const tan = curveTangent(bestT);
+            // Normal = perpendicular to tangent
+            let nx = -tan.y;
+            let ny = tan.x;
+            const nLen = Math.hypot(nx, ny) || 1;
+            nx /= nLen;
+            ny /= nLen;
+
+            // Choose which side of the curve to place the jammer on, based on
+            // the original click direction relative to the curve point.
+            const clickVx = pathClickX - p.x;
+            const clickVy = pathClickY - p.y;
+            const side = (Math.abs(clickVx) + Math.abs(clickVy) > 1e-6)
+                ? (Math.sign(clickVx * nx + clickVy * ny) || 1)
+                : 1;
+
+            const jammerX = p.x + nx * offset * side;
+            const jammerY = p.y + ny * offset * side;
+            jammer = {
+                x: jammerX,
+                y: jammerY,
+                type: "reactive",
+                distance: selectedDistance,
+                allowedPackets: null,
+                totalPackets: null,
+                isJamming: false,
+                jamEchoEndTime: 0
+            };
+            showReactiveDistanceMenu = false;
+        }
+    }
+    return;
+}
+
+});
+
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+fhssCanvas.width = canvas.width;
+fhssCanvas.height = 500;
+
+const sender = { x:150, y:canvas.height/2 };
+const receiver = { x:canvas.width-150, y:canvas.height/2 };
+let fhssCenterY = fhssCanvas.height / 2;
+const fhssSender = { x:150, y:fhssCenterY };
+const fhssReceiver = { x:fhssCanvas.width-150, y:fhssCenterY };
+const FHSS_PATH_OFFSET = 120;
+
+window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    sender.y = canvas.height / 2;
+    receiver.x = canvas.width - 150;
+    receiver.y = canvas.height / 2;
+
+    fhssCanvas.width = window.innerWidth;
+    fhssCanvas.height = 500;
+    fhssCenterY = fhssCanvas.height / 2;
+    fhssSender.y = fhssCenterY;
+    fhssReceiver.x = fhssCanvas.width - 150;
+    fhssReceiver.y = fhssCenterY;
+});
+
+fhssCanvas.addEventListener("click", function(e){
+    if(!fhssShouldRenderSimulation()) return;
+
+    const rect = fhssCanvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    if(fhssJammer && fhssShowRemoveButton){
+        const b = fhssRemoveButtonBounds;
+        const pad = REMOVE_HIT_PADDING_PX;
+        if(b && mouseX >= (b.x - pad) && mouseX <= (b.x + b.w + pad) && mouseY >= (b.y - pad) && mouseY <= (b.y + b.h + pad)){
+            fhssJammer = null;
+            fhssShowRemoveButton = false;
+            fhssHoverStartTime = null;
+            fhssRemoveButtonBounds = null;
+            fhssIsHoveringJammer = false;
+            return;
+        }
+    }
+
+    if(fhssShowAddMenu){
+        fhssShowAddMenu = false;
+        fhssShowJammerTypeMenu = true;
+        return;
+    }
+
+    if(fhssShowJammerTypeMenu){
+        if(mouseY < fhssMenuY + 20){
+            fhssSelectedType = "constant";
+            fhssShowJammerTypeMenu = false;
+            fhssShowStrengthMenu = true;
+        } else if(mouseY < fhssMenuY + 40){
+            fhssSelectedType = "random";
+            fhssShowJammerTypeMenu = false;
+            fhssShowRandomSleepMenu = true;
+        } else if(mouseY < fhssMenuY + 60){
+            fhssSelectedType = "reactive";
+            fhssShowJammerTypeMenu = false;
+            fhssShowReactiveDistanceMenu = true;
+        } else {
+            fhssShowJammerTypeMenu = false;
+        }
+        return;
+    }
+
+    if(fhssShowStrengthMenu){
+        let strength = 0.15;
+        if(mouseY < fhssMenuY + 20) strength = 0.15;
+        else if(mouseY < fhssMenuY + 40) strength = 0.35;
+        else if(mouseY < fhssMenuY + 60) strength = 0.60;
+        else strength = 0.85;
+
+        fhssJammer = {
+            x: fhssMenuX,
+            y: fhssMenuY,
+            type: "constant",
+            strength: strength
+        };
+        fhssSelectedJammerStrength = strength;
+        fhssShowStrengthMenu = false;
+        return;
+    }
+    if(fhssShowRandomSleepMenu){
+        let sleepTime = 0.2;
+        if(mouseY < fhssMenuY + 20) sleepTime = 0.2;
+        else if(mouseY < fhssMenuY + 40) sleepTime = 0.5;
+        else if(mouseY < fhssMenuY + 60) sleepTime = 1;
+        else sleepTime = 2;
+        fhssJammer = {
+            x: fhssMenuX,
+            y: fhssMenuY,
+            type: "random",
+            sleepTime: sleepTime,
+            jammerActive: false
+        };
+        fhssRandomJammerPhase = "sleep";
+        fhssRandomJammerPhaseStartTime = Date.now();
+        fhssShowRandomSleepMenu = false;
+        return;
+    }
+    if(fhssShowReactiveDistanceMenu){
+        let selectedDistance = 0.1;
+        if(mouseY < fhssMenuY + 20) selectedDistance = 0.1;
+        else if(mouseY < fhssMenuY + 40) selectedDistance = 0.3;
+        else if(mouseY < fhssMenuY + 60) selectedDistance = 0.6;
+        else selectedDistance = 0.9;
+        fhssJammer = {
+            x: fhssMenuX,
+            y: fhssMenuY,
+            type: "reactive",
+            distance: selectedDistance,
+            allowedPackets: null,
+            totalPackets: null,
+            isJamming: false,
+            jamEchoEndTime: 0
+        };
+        fhssShowReactiveDistanceMenu = false;
+        return;
+    }
+
+    let onF1 = false;
+    for(let t = 0; t <= 1; t += 0.02){
+        const x = fhssSender.x + (fhssReceiver.x - fhssSender.x) * t;
+        const curveDepth = 120;
+        const offset = 120;
+        const y = (fhssCanvas.height / 2 - offset) + curveDepth * Math.sin(Math.PI * t);
+        const distance = Math.hypot(mouseX - x, mouseY - y);
+        if(distance < 20){
+            onF1 = true;
+            break;
+        }
+    }
+
+    if(onF1 && !fhssJammer){
+        fhssShowAddMenu = true;
+        fhssShowJammerTypeMenu = false;
+        fhssShowStrengthMenu = false;
+        fhssShowRandomSleepMenu = false;
+        fhssShowReactiveDistanceMenu = false;
+        fhssMenuX = mouseX;
+        fhssMenuY = mouseY;
+        return;
+    }
+
+    fhssShowAddMenu = false;
+    fhssShowJammerTypeMenu = false;
+    fhssShowStrengthMenu = false;
+    fhssShowRandomSleepMenu = false;
+    fhssShowReactiveDistanceMenu = false;
+});
+
+fhssCanvas.addEventListener("mousemove", (e) => {
+    if(!fhssJammer || !fhssShouldRenderSimulation()){
+        fhssIsHoveringJammer = false;
+        fhssHoverStartTime = null;
+        fhssShowRemoveButton = false;
+        return;
+    }
+    const rect = fhssCanvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const distance = Math.hypot(mouseX - fhssJammer.x, mouseY - fhssJammer.y);
+    fhssIsHoveringJammer = distance < JAMMER_HOVER_RADIUS;
+    if(fhssIsHoveringJammer){
+        if(!fhssHoverStartTime) fhssHoverStartTime = Date.now();
+        if(!fhssShowRemoveButton && (Date.now() - fhssHoverStartTime) >= REMOVE_HOVER_DELAY_MS){
+            fhssShowRemoveButton = true;
+        }
+    } else {
+        fhssHoverStartTime = null;
+        fhssShowRemoveButton = false;
+    }
+});
+
+let packets = [];
+let transmissionQueue = [];
+let sendInterval;
+
+let fhssPackets = [];
+let fhssTransmissionQueue = [];
+let fhssSendInterval;
+let fhssCorruptedPacketIndices = [];
+let fhssRunning = false;
+let fhssPaused = false;
+let fhssInitialized = false;
+let fhssJammer = null;
+let fhssShowAddMenu = false;
+let fhssShowJammerTypeMenu = false;
+let fhssShowStrengthMenu = false;
+let fhssShowRandomSleepMenu = false;
+let fhssShowReactiveDistanceMenu = false;
+let fhssMenuX = 0;
+let fhssMenuY = 0;
+let fhssSelectedType = "constant";
+let fhssSelectedJammerStrength = 0.15;
+let fhssRandomJammerPhase = "sleep";
+let fhssRandomJammerPhaseStartTime = 0;
+let fhssEchoRadius = 0;
+let fhssHoverStartTime = null;
+let fhssShowRemoveButton = false;
+let fhssIsHoveringJammer = false;
+let fhssRemoveButtonBounds = null;
+
+// Actual metrics tracking (dynamic)
+let simulationStartTime = null;
+let totalPackets = 0;
+let deliveredPackets = 0;
+let deliveredLatencies = [];
+let lastDeliveryTime = null;
+
+/* ===== JAMMER SYSTEM ===== */
+
+let jammer = null;
+let echoRadius = 0;
+
+let hoverStartTime = null;
+let showRemoveButton = false;
+let isHoveringJammer = false;
+
+// Remove button UX tuning
+const JAMMER_HOVER_RADIUS = 42;
+const REMOVE_HOVER_DELAY_MS = 150;
+const REMOVE_HIT_PADDING_PX = 6; // enlarges clickable area without changing visuals
+
+// Updated every frame while drawing the jammer (used for click hit-testing)
+let removeButtonBounds = null; // { x, y, w, h } or null
+
+const jammerImg = new Image();
+jammerImg.src = "jammer.png";
+
+let showAddMenu = false;
+let showJammerTypeMenu = false;
+let showStrengthMenu = false;
+let showRandomSleepMenu = false;
+let showReactiveDistanceMenu = false;
+let clickX = 0;
+let clickY = 0;
+let menuX = 0;
+let menuY = 0;
+let pathClickX = 0;
+let pathClickY = 0;
+
+/* ========== ADDED: FHSS UI state (menu + interaction panel — no simulation wiring) ========== */
+let showFhssMenu = false;
+/** User-selected hop count from FHSS hop dropdown (2, 3, 4, or 5). Used only by FHSS UI for now. */
+let selectedFHSSCount = null;
+/** Single FHSS interaction panel visibility (data size + optional pattern actions). */
+let showFhssInteractionPanel = false;
+/** After user enters a data size, show the two pattern-choice controls. */
+let fhssShowPatternActions = false;
+/** Which pattern option the user last chose (UI state only). */
+let fhssPatternChoice = null;
+
+/** ---------- pattern storage array (manual FHSS entries, UI only) ---------- */
+let fhssPattern = [];
+/** Manual step-by-step pattern entry in progress */
+let fhssPatternManualActive = false;
+/** All steps filled; input disabled until data/hop/mode reset */
+let fhssPatternManualComplete = false;
+/** Total packet count snapshot for detecting data-size edits mid-entry */
+let fhssManualPatternExpectedTotal = 0;
+/** True while auto-generate shows “Generating…” and buttons are locked */
+let fhssPatternAutoGenerating = false;
+/** Incremented to cancel in-flight auto-generate timeouts when input/hop/reset changes */
+let fhssAutoGenSequence = 0;
+
+/* ========== FHSS interaction panel: DOM sync + input evaluation (no simulation) ========== */
+function refreshFhssInteractionPanel(){
+    if(!showFhssInteractionPanel){
+        fhssResetManualPatternState();
+        fhssPatternChoice = null;
+    }
+    const panel = document.getElementById("fhssInteractionPanel");
+    const row = document.getElementById("fhssPatternChoiceRow");
+    const summary = document.getElementById("fhssSelectedHopSummary");
+    if(panel){
+        panel.style.display = showFhssInteractionPanel ? "block" : "none";
+        panel.setAttribute("aria-hidden", showFhssInteractionPanel ? "false" : "true");
+    }
+    if(summary){
+        if(showFhssInteractionPanel && selectedFHSSCount != null){
+            summary.textContent = selectedFHSSCount + " Frequency Hopping";
+            summary.style.display = "block";
+        } else {
+            summary.textContent = "";
+            summary.style.display = "none";
+        }
+    }
+    if(row){
+        const showRow = !!(showFhssInteractionPanel && fhssShowPatternActions);
+        row.style.display = showRow ? "block" : "none";
+        row.classList.toggle("fhss-pattern-row-visible", showRow);
+    }
+    syncFhssManualPatternSection();
+    fhssPersistToSession();
+    fhssSyncCanvasVisibility();
+}
+
+const FHSS_SESSION_KEY = "fhssWizardState";
+const FHSS_AWAITING_RETURN_KEY = "fhssAwaitingReturn";
+
+function fhssClearSession(){
+    try{
+        sessionStorage.removeItem(FHSS_SESSION_KEY);
+        sessionStorage.removeItem(FHSS_AWAITING_RETURN_KEY);
+    }catch(_){}
+}
+
+function fhssPersistToSession(){
+    try{
+        const payload = {
+            v: 1,
+            selectedFHSSCount: selectedFHSSCount,
+            showFhssInteractionPanel: showFhssInteractionPanel,
+            fhssShowPatternActions: fhssShowPatternActions,
+            fhssPatternChoice: fhssPatternChoice,
+            fhssPattern: fhssPattern.slice(),
+            fhssPatternManualActive: fhssPatternManualActive,
+            fhssPatternManualComplete: fhssPatternManualComplete,
+            fhssManualPatternExpectedTotal: fhssManualPatternExpectedTotal,
+            fhssPatternAutoGenerating: fhssPatternAutoGenerating
+        };
+        const inp = document.getElementById("fhssDataSizeInput");
+        if(inp){
+            payload.fhssDataSizeInput = inp.value;
+        }
+        sessionStorage.setItem(FHSS_SESSION_KEY, JSON.stringify(payload));
+    }catch(_){}
+}
+
+function fhssRestoreFromSession(){
+    try{
+        const raw = sessionStorage.getItem(FHSS_SESSION_KEY);
+        if(!raw){
+            return false;
+        }
+        const o = JSON.parse(raw);
+        if(!o || o.v !== 1){
+            return false;
+        }
+        if(o.selectedFHSSCount == null){
+            return false;
+        }
+        selectedFHSSCount = o.selectedFHSSCount;
+        showFhssInteractionPanel = !!o.showFhssInteractionPanel;
+        fhssShowPatternActions = !!o.fhssShowPatternActions;
+        fhssPatternChoice = o.fhssPatternChoice;
+        fhssPattern = Array.isArray(o.fhssPattern) ? o.fhssPattern.slice() : [];
+        fhssPatternManualActive = !!o.fhssPatternManualActive;
+        fhssPatternManualComplete = !!o.fhssPatternManualComplete;
+        fhssManualPatternExpectedTotal = Number.isFinite(o.fhssManualPatternExpectedTotal) ? o.fhssManualPatternExpectedTotal : 0;
+        fhssPatternAutoGenerating = false;
+        fhssAutoGenSequence++;
+        const inp = document.getElementById("fhssDataSizeInput");
+        if(inp && typeof o.fhssDataSizeInput === "string"){
+            inp.value = o.fhssDataSizeInput;
+        }
+        showFhssMenu = false;
+        try{
+            sessionStorage.removeItem(FHSS_AWAITING_RETURN_KEY);
+        }catch(_){}
+        return true;
+    }catch(_){
+        return false;
+    }
+}
+
+function fhssBootstrapFromPersistence(){
+    let nav = null;
+    try{
+        const entries = performance.getEntriesByType("navigation");
+        if(entries && entries.length){
+            nav = entries[0];
+        }
+    }catch(_){}
+    const t = nav && nav.type;
+    if(t === "reload"){
+        fhssClearSession();
+        return;
+    }
+    try{
+        if(sessionStorage.getItem(FHSS_AWAITING_RETURN_KEY) === "1"){
+            sessionStorage.removeItem(FHSS_AWAITING_RETURN_KEY);
+            fhssRestoreFromSession();
+            return;
+        }
+    }catch(_){}
+    if(t === "back_forward"){
+        fhssRestoreFromSession();
+    }
+}
+
+function fhssEvaluateDataSizeInput(){
+    const inp = document.getElementById("fhssDataSizeInput");
+    if(!inp || !showFhssInteractionPanel){
+        return;
+    }
+    if(fhssPatternAutoGenerating){
+        fhssPatternAutoGenerating = false;
+        fhssAutoGenSequence++;
+        const gSel = document.getElementById("fhssBtnSelectPattern");
+        const gAuto = document.getElementById("fhssBtnAutoPattern");
+        if(gSel) gSel.disabled = false;
+        if(gAuto) gAuto.disabled = false;
+    }
+    const raw = String(inp.value).trim();
+    if(raw === ""){
+        fhssShowPatternActions = false;
+        fhssPatternChoice = null;
+        fhssResetManualPatternState();
+        refreshFhssInteractionPanel();
+        return;
+    }
+    const n = Number(raw);
+    if(!Number.isFinite(n) || n <= 0){
+        fhssShowPatternActions = false;
+        fhssPatternChoice = null;
+        fhssResetManualPatternState();
+        refreshFhssInteractionPanel();
+        return;
+    }
+    fhssShowPatternActions = true;
+    const tNow = fhssGetTotalPacketsFromFhssDataInput();
+    /* STEP 7: data size / total-packet change invalidates stored pattern */
+    if(fhssManualPatternExpectedTotal > 0 && tNow !== fhssManualPatternExpectedTotal){
+        fhssPattern = [];
+        fhssPatternManualComplete = false;
+        fhssPatternManualActive = false;
+        fhssPatternAutoGenerating = false;
+        fhssAutoGenSequence++;
+        fhssPatternChoice = null;
+        fhssManualPatternExpectedTotal = tNow;
+        const selBtn = document.getElementById("fhssBtnSelectPattern");
+        const autoBtn = document.getElementById("fhssBtnAutoPattern");
+        if(selBtn) selBtn.disabled = false;
+        if(autoBtn) autoBtn.disabled = false;
+    }
+    refreshFhssInteractionPanel();
+}
+
+(function setupFhssInteractionPanelHandlers(){
+    const inp = document.getElementById("fhssDataSizeInput");
+    const selBtn = document.getElementById("fhssBtnSelectPattern");
+    const autoBtn = document.getElementById("fhssBtnAutoPattern");
+    const stepInp = document.getElementById("fhssPatternStepInput");
+    const simStartBtn = document.getElementById("fhssStartBtn");
+    const simPauseBtn = document.getElementById("fhssPauseBtn");
+    const simResetBtn = document.getElementById("fhssResetBtn");
+    if(inp){
+        inp.addEventListener("input", fhssEvaluateDataSizeInput);
+        inp.addEventListener("change", fhssEvaluateDataSizeInput);
+    }
+    if(selBtn){
+        selBtn.addEventListener("click", () => {
+            if(fhssPatternAutoGenerating) return;
+            if(fhssGetTotalPacketsFromFhssDataInput() <= 0 || selectedFHSSCount == null) return;
+            fhssPatternChoice = "selectPattern";
+            fhssStartManualPatternInput();
+            refreshFhssInteractionPanel();
+        });
+    }
+    if(autoBtn){
+        autoBtn.addEventListener("click", fhssAutoGeneratePattern);
+    }
+    if(stepInp){
+        stepInp.addEventListener("keydown", (e) => {
+            if(e.key !== "Enter") return;
+            e.preventDefault();
+            fhssSubmitManualPatternStep();
+        });
+    }
+    const viewPatBtn = document.getElementById("fhssViewPatternBtn");
+    if(viewPatBtn){
+        viewPatBtn.addEventListener("click", () => {
+            fhssPersistToSession();
+            try{
+                sessionStorage.setItem(FHSS_AWAITING_RETURN_KEY, "1");
+            }catch(_){}
+            localStorage.setItem("fhssPattern", JSON.stringify(fhssPattern));
+            window.location.href = "pattern.html";
+        });
+    }
+    if(simStartBtn){
+        simStartBtn.addEventListener("click", fhssStart);
+    }
+    if(simPauseBtn){
+        simPauseBtn.addEventListener("click", fhssPause);
+    }
+    if(simResetBtn){
+        simResetBtn.addEventListener("click", fhssReset);
+    }
+    updateFhssControlButtons();
+})();
+
+// Menu hover UI state (visual only)
+let hoveredMenu = null;     // "jammerType" | "strength" | "randomSleep" | "reactiveDistance" | null
+let hoveredMenuItem = -1;   // index within the active menu, -1 when none
+
+// Constant jammer: strength chosen by user (0.15, 0.35, 0.60, 0.85)
+let selectedJammerStrength = 0.15;
+let corruptedPacketIndices = [];
+
+// Random jammer: sleep/jam cycle (phase duration = selected sleep time for both)
+let randomJammerPhase = "sleep";      // "sleep" | "jam"
+let randomJammerPhaseStartTime = 0;
+
+/* ===== NETWORK MODEL ===== */
+const PACKET_SIZE = 40;   // base packet size in KB
+const LINK_RATE = 200;    // KB/sec (internal physics)
+
+function fhssGetTotalPacketsFromFhssDataInput(){
+    const inp = document.getElementById("fhssDataSizeInput");
+    if(!inp) return 0;
+    const raw = String(inp.value).trim();
+    if(raw === "") return 0;
+    const n = Number(raw);
+    if(!Number.isFinite(n) || n <= 0) return 0;
+    return Math.ceil(n / PACKET_SIZE);
+}
+
+function fhssShouldRenderSimulation(){
+    return (selectedFHSSCount === 2 || selectedFHSSCount === 3 || selectedFHSSCount === 4 || selectedFHSSCount === 5) && fhssPatternManualComplete === true;
+}
+
+function fhssIsControlReady(){
+    return (selectedFHSSCount === 2 || selectedFHSSCount === 3 || selectedFHSSCount === 4 || selectedFHSSCount === 5) && fhssPatternManualComplete === true;
+}
+
+function fhssClearSimulationState(){
+    fhssPackets = [];
+    fhssTransmissionQueue = [];
+    fhssCorruptedPacketIndices = [];
+    clearInterval(fhssSendInterval);
+    fhssShowAddMenu = false;
+    fhssShowJammerTypeMenu = false;
+    fhssShowStrengthMenu = false;
+    fhssShowRandomSleepMenu = false;
+    fhssShowReactiveDistanceMenu = false;
+}
+
+function updateFhssControlButtons(){
+    const startBtn = document.getElementById("fhssStartBtn");
+    const pauseBtn = document.getElementById("fhssPauseBtn");
+    const resetBtn = document.getElementById("fhssResetBtn");
+    if(!startBtn || !pauseBtn || !resetBtn) return;
+
+    const ready = fhssIsControlReady();
+    if(!ready){
+        startBtn.disabled = true;
+        pauseBtn.disabled = true;
+        resetBtn.disabled = true;
+        startBtn.textContent = "▶ Start";
+        return;
+    }
+
+    if(!fhssInitialized){
+        startBtn.disabled = false;
+        pauseBtn.disabled = true;
+        resetBtn.disabled = true;
+        startBtn.textContent = "▶ Start";
+        return;
+    }
+
+    if(fhssRunning){
+        startBtn.disabled = true;
+        pauseBtn.disabled = false;
+        resetBtn.disabled = false;
+        startBtn.textContent = "▶ Start";
+        return;
+    }
+
+    if(fhssPaused){
+        startBtn.disabled = false;
+        pauseBtn.disabled = true;
+        resetBtn.disabled = false;
+        startBtn.textContent = "▶ Resume";
+        return;
+    }
+
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+    resetBtn.disabled = false;
+    startBtn.textContent = "▶ Start";
+}
+
+function fhssStart(){
+    if(!fhssIsControlReady()) return;
+    if(!fhssInitialized){
+        fhssStartSimulation();
+        fhssInitialized = true;
+    }
+    fhssRunning = true;
+    fhssPaused = false;
+    updateFhssControlButtons();
+}
+
+function fhssPause(){
+    if(!fhssRunning) return;
+    fhssPaused = true;
+    fhssRunning = false;
+    updateFhssControlButtons();
+}
+
+function fhssReset(){
+    fhssRunning = false;
+    fhssPaused = false;
+    fhssInitialized = false;
+    fhssClearSimulationState();
+    fhssJammer = null;
+    fhssShowRemoveButton = false;
+    fhssHoverStartTime = null;
+    fhssRemoveButtonBounds = null;
+    fhssRandomJammerPhase = "sleep";
+    fhssRandomJammerPhaseStartTime = 0;
+    if(fhssCanvas){
+        fhssCtx.clearRect(0, 0, fhssCanvas.width, fhssCanvas.height);
+    }
+    updateFhssControlButtons();
+}
+
+function fhssSyncCanvasVisibility(){
+    const show = fhssShouldRenderSimulation();
+    fhssCanvas.style.display = show ? "block" : "none";
+    if(!show){
+        fhssClearSimulationState();
+        fhssRunning = false;
+        fhssPaused = false;
+        fhssInitialized = false;
+    }
+    updateFhssControlButtons();
+}
+
+function fhssResetManualPatternState(){
+    fhssRunning = false;
+    fhssPaused = false;
+    fhssInitialized = false;
+    fhssClearSimulationState();
+    fhssPattern = [];
+    fhssPatternManualActive = false;
+    fhssPatternManualComplete = false;
+    fhssManualPatternExpectedTotal = 0;
+    fhssPatternAutoGenerating = false;
+    fhssAutoGenSequence++;
+    const selBtn = document.getElementById("fhssBtnSelectPattern");
+    const autoBtn = document.getElementById("fhssBtnAutoPattern");
+    if(selBtn) selBtn.disabled = false;
+    if(autoBtn) autoBtn.disabled = false;
+    const stepInp = document.getElementById("fhssPatternStepInput");
+    const hint = document.getElementById("fhssPatternInvalidHint");
+    const done = document.getElementById("fhssPatternCompleteMsg");
+    const lab = document.getElementById("fhssPatternStepLabel");
+    if(stepInp){
+        stepInp.value = "";
+        stepInp.disabled = false;
+        stepInp.style.display = "";
+    }
+    if(hint) hint.hidden = true;
+    if(done){
+        done.hidden = true;
+        const vBtn = document.getElementById("fhssViewPatternBtn");
+        const vTxt = document.getElementById("fhssPatternCompleteText");
+        if(vBtn) vBtn.style.display = "none";
+        if(vTxt) vTxt.textContent = "";
+    }
+    if(lab){
+        lab.textContent = "";
+        lab.style.display = "";
+    }
+}
+
+/** FHSS pattern input start — called when user clicks “Select Frequency Hopping Pattern”. */
+function fhssStartManualPatternInput(){
+    const total = fhssGetTotalPacketsFromFhssDataInput();
+    if(total <= 0 || selectedFHSSCount == null) return;
+    fhssPatternAutoGenerating = false;
+    fhssPattern = [];
+    fhssPatternManualActive = true;
+    fhssPatternManualComplete = false;
+    fhssManualPatternExpectedTotal = total;
+    const hint = document.getElementById("fhssPatternInvalidHint");
+    const stepInp = document.getElementById("fhssPatternStepInput");
+    if(hint) hint.hidden = true;
+    if(stepInp){
+        stepInp.value = "";
+        stepInp.disabled = false;
+        stepInp.min = "1";
+        stepInp.max = String(selectedFHSSCount);
+    }
+    syncFhssManualPatternSection();
+    if(stepInp && !fhssPatternManualComplete) stepInp.focus();
+}
+
+function fhssAutoGeneratePattern(){
+    if(selectedFHSSCount == null) return;
+    if(fhssGetTotalPacketsFromFhssDataInput() <= 0) return;
+    if(!showFhssInteractionPanel) return;
+    if(fhssPatternAutoGenerating) return;
+
+    const totalPackets = fhssGetTotalPacketsFromFhssDataInput();
+    const hopCount = selectedFHSSCount;
+    const stepLab = document.getElementById("fhssPatternStepLabel");
+    const selBtn = document.getElementById("fhssBtnSelectPattern");
+    const autoBtn = document.getElementById("fhssBtnAutoPattern");
+
+    fhssPatternManualActive = false;
+    fhssPatternManualComplete = false;
+    fhssPattern = [];
+    fhssPatternAutoGenerating = true;
+    const mySeq = ++fhssAutoGenSequence;
+
+    if(stepLab){
+        stepLab.textContent = "Generating FHSS Pattern...";
+    }
+    if(selBtn) selBtn.disabled = true;
+    if(autoBtn) autoBtn.disabled = true;
+
+    refreshFhssInteractionPanel();
+
+    setTimeout(function fhssAutoGeneratePatternTimeout(){
+        if(mySeq !== fhssAutoGenSequence){
+            fhssPatternAutoGenerating = false;
+            if(selBtn) selBtn.disabled = false;
+            if(autoBtn) autoBtn.disabled = false;
+            refreshFhssInteractionPanel();
+            return;
+        }
+        if(selectedFHSSCount == null || !showFhssInteractionPanel){
+            fhssPatternAutoGenerating = false;
+            if(selBtn) selBtn.disabled = false;
+            if(autoBtn) autoBtn.disabled = false;
+            refreshFhssInteractionPanel();
+            return;
+        }
+        const totalNow = fhssGetTotalPacketsFromFhssDataInput();
+        if(totalNow <= 0 || totalNow !== totalPackets || selectedFHSSCount !== hopCount){
+            fhssPatternAutoGenerating = false;
+            if(selBtn) selBtn.disabled = false;
+            if(autoBtn) autoBtn.disabled = false;
+            refreshFhssInteractionPanel();
+            return;
+        }
+
+        fhssPattern = [];
+        for(let i = 0; i < totalPackets; i++){
+            fhssPattern.push(Math.floor(Math.random() * hopCount) + 1);
+        }
+        fhssPatternManualActive = false;
+        fhssPatternManualComplete = true;
+        fhssPatternChoice = "autoPattern";
+        fhssManualPatternExpectedTotal = totalPackets;
+        fhssPatternAutoGenerating = false;
+
+        const stepInp = document.getElementById("fhssPatternStepInput");
+        if(stepInp){
+            stepInp.style.display = "none";
+            stepInp.disabled = true;
+        }
+        if(stepLab){
+            stepLab.textContent = "";
+            stepLab.style.display = "none";
+        }
+        const hint = document.getElementById("fhssPatternInvalidHint");
+        if(hint) hint.hidden = true;
+
+        if(selBtn) selBtn.disabled = false;
+        if(autoBtn) autoBtn.disabled = false;
+
+        refreshFhssInteractionPanel();
+    }, 500);
+}
+
+function syncFhssManualPatternSection(){
+    const sec = document.getElementById("fhssManualPatternSection");
+    const stepLab = document.getElementById("fhssPatternStepLabel");
+    const stepInp = document.getElementById("fhssPatternStepInput");
+    const hint = document.getElementById("fhssPatternInvalidHint");
+    const done = document.getElementById("fhssPatternCompleteMsg");
+    if(!sec || !stepLab || !stepInp) return;
+
+    const show = !!(showFhssInteractionPanel && fhssShowPatternActions && (
+        fhssPatternChoice === "selectPattern" ||
+        fhssPatternAutoGenerating ||
+        (fhssPatternChoice === "autoPattern" && fhssPatternManualComplete)
+    ));
+    if(!show){
+        sec.classList.remove("fhss-manual-pattern-visible");
+        const doneOff = document.getElementById("fhssPatternCompleteMsg");
+        if(doneOff){
+            doneOff.hidden = true;
+            const vBtn = document.getElementById("fhssViewPatternBtn");
+            const vTxt = document.getElementById("fhssPatternCompleteText");
+            if(vBtn) vBtn.style.display = "none";
+            if(vTxt) vTxt.textContent = "";
+        }
+        return;
+    }
+    sec.classList.add("fhss-manual-pattern-visible");
+
+    if(fhssPatternAutoGenerating){
+        stepLab.style.display = "block";
+        if(stepLab.textContent !== "Generating FHSS Pattern..."){
+            stepLab.textContent = "Generating FHSS Pattern...";
+        }
+        stepInp.style.display = "none";
+        stepInp.disabled = true;
+        if(hint) hint.hidden = true;
+        if(done){
+            done.hidden = true;
+            const vBtn = document.getElementById("fhssViewPatternBtn");
+            const vTxt = document.getElementById("fhssPatternCompleteText");
+            if(vBtn) vBtn.style.display = "none";
+            if(vTxt) vTxt.textContent = "";
+        }
+        return;
+    }
+
+    const total = fhssGetTotalPacketsFromFhssDataInput();
+
+    if(fhssPatternManualComplete){
+        stepLab.textContent = "";
+        stepLab.style.display = "none";
+        stepInp.style.display = "none";
+        stepInp.disabled = true;
+        if(hint) hint.hidden = true;
+        if(done){
+            done.hidden = false;
+            const vTxt = document.getElementById("fhssPatternCompleteText");
+            const vBtn = document.getElementById("fhssViewPatternBtn");
+            if(vTxt){
+                vTxt.textContent = (fhssPatternChoice === "autoPattern")
+                    ? "FHSS Pattern Generated ✔"
+                    : "FHSS Pattern Completed ✔";
+            }
+            if(vBtn){
+                const showView = fhssPatternManualComplete === true ||
+                    (fhssPatternChoice === "autoPattern" && fhssPattern.length > 0);
+                vBtn.style.display = showView ? "inline-block" : "none";
+            }
+        }
+        return;
+    }
+
+    stepLab.style.display = "block";
+    stepInp.style.display = "block";
+    if(done){
+        done.hidden = true;
+        const vBtn = document.getElementById("fhssViewPatternBtn");
+        const vTxt = document.getElementById("fhssPatternCompleteText");
+        if(vBtn) vBtn.style.display = "none";
+        if(vTxt) vTxt.textContent = "";
+    }
+
+    const stepX = fhssPattern.length + 1;
+    stepLab.textContent = "Enter FHSS Pattern (Step " + stepX + " / " + total + ")";
+    stepInp.disabled = false;
+    stepInp.min = "1";
+    if(selectedFHSSCount != null) stepInp.max = String(selectedFHSSCount);
+}
+
+function fhssSubmitManualPatternStep(){
+    if(!fhssPatternManualActive || fhssPatternManualComplete) return;
+    if(fhssPatternChoice !== "selectPattern") return;
+    const total = fhssGetTotalPacketsFromFhssDataInput();
+    const stepInp = document.getElementById("fhssPatternStepInput");
+    const hint = document.getElementById("fhssPatternInvalidHint");
+    if(!stepInp || total <= 0 || selectedFHSSCount == null) return;
+
+    const raw = String(stepInp.value).trim();
+    const v = Number(raw);
+
+    /* ---------- validation logic: allowed frequencies 1..selectedFHSSCount (integer only) ---------- */
+    const maxHop = selectedFHSSCount;
+    const valid = Number.isFinite(v) && Number.isInteger(v) && v >= 1 && v <= maxHop;
+
+    if(!valid){
+        if(hint) hint.hidden = false;
+        return;
+    }
+    if(hint) hint.hidden = true;
+
+    /* pattern storage array: each valid Enter appends one hop index */
+    fhssPattern.push(v);
+    stepInp.value = "";
+
+    /* ---------- completion condition: pattern length matches total packets ---------- */
+    if(fhssPattern.length === total){
+        fhssPatternManualActive = false;
+        fhssPatternManualComplete = true;
+        stepInp.disabled = true;
+    }
+
+    syncFhssManualPatternSection();
+    if(fhssPatternManualActive && !fhssPatternManualComplete){
+        stepInp.focus();
+    }
+}
+
+/* ========== ADDED: DOM FHSS hop dropdown visibility (replaces canvas positioning) ========== */
+function syncFhssHopDropdown(){
+    const dd = document.getElementById("fhssHopDropdown");
+    if(!dd) return;
+    dd.hidden = !showFhssMenu;
+    dd.setAttribute("aria-hidden", showFhssMenu ? "false" : "true");
+}
+
+function applyFhssHopSelection(hopCount){
+    fhssClearSession();
+    fhssRunning = false;
+    fhssPaused = false;
+    fhssInitialized = false;
+    fhssClearSimulationState();
+    selectedFHSSCount = hopCount;
+    showFhssMenu = false;
+    syncFhssHopDropdown();
+    showFhssInteractionPanel = true;
+    fhssShowPatternActions = false;
+    fhssPatternChoice = null;
+    fhssResetManualPatternState();
+    const fhssInp = document.getElementById("fhssDataSizeInput");
+    if(fhssInp){
+        fhssInp.value = "";
+    }
+    refreshFhssInteractionPanel();
+    fhssEvaluateDataSizeInput();
+}
+
+/* ========== ADDED: click outside closes DOM FHSS hop dropdown only ========== */
+document.addEventListener("mousedown", function fhssHopDismissOutside(e){
+    if(!showFhssMenu) return;
+    const fhssControls = document.getElementById("fhssControls");
+    if(fhssControls && fhssControls.contains(e.target)) return;
+    showFhssMenu = false;
+    syncFhssHopDropdown();
+}, true);
+
+/* ========== ADDED: Apply FHSS button — toggle hop dropdown; clears jammer menu flags so only one menu system is active ========== */
+(function setupFhssApplyButton(){
+    const applyBtn = document.getElementById("applyFhssBtn");
+    if(!applyBtn) return;
+    applyBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if(showFhssMenu){
+            showFhssMenu = false;
+            syncFhssHopDropdown();
+            return;
+        }
+        showAddMenu = false;
+        showJammerTypeMenu = false;
+        showStrengthMenu = false;
+        showRandomSleepMenu = false;
+        showReactiveDistanceMenu = false;
+        showFhssInteractionPanel = false;
+        fhssShowPatternActions = false;
+        refreshFhssInteractionPanel();
+        showFhssMenu = true;
+        syncFhssHopDropdown();
+    });
+})();
+
+(function setupFhssHopDropdown(){
+    const dd = document.getElementById("fhssHopDropdown");
+    if(!dd) return;
+    dd.querySelectorAll(".fhss-hop-option[data-fhss-hops]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const n = Number(btn.getAttribute("data-fhss-hops"));
+            if(Number.isFinite(n)){
+                applyFhssHopSelection(n);
+            }
+        });
+    });
+    syncFhssHopDropdown();
+})();
+
+(function fhssPersistenceEntry(){
+    fhssBootstrapFromPersistence();
+    refreshFhssInteractionPanel();
+    if(showFhssInteractionPanel){
+        fhssEvaluateDataSizeInput();
+    }
+})();
+
+window.addEventListener("pageshow", function fhssPageShowPersist(e){
+    if(e.persisted){
+        fhssRestoreFromSession();
+        refreshFhssInteractionPanel();
+        syncFhssHopDropdown();
+        if(showFhssInteractionPanel){
+            fhssEvaluateDataSizeInput();
+        }
+    }
+});
+
+function fhssGetPacketPoint(packet){
+    const t = packet.progress;
+    const curveDepth = 120;
+    let pathYOffset = 0;
+    if(selectedFHSSCount === 5){
+        if(packet.frequency === 1) pathYOffset = -120;
+        else if(packet.frequency === 2) pathYOffset = -60;
+        else if(packet.frequency === 3) pathYOffset = 0;
+        else if(packet.frequency === 4) pathYOffset = 60;
+        else pathYOffset = 120;
+    } else if(selectedFHSSCount === 4){
+        if(packet.frequency === 1) pathYOffset = -120;
+        else if(packet.frequency === 2) pathYOffset = -40;
+        else if(packet.frequency === 3) pathYOffset = 40;
+        else pathYOffset = 120;
+    } else if(selectedFHSSCount === 3){
+        if(packet.frequency === 1) pathYOffset = -FHSS_PATH_OFFSET;
+        else if(packet.frequency === 2) pathYOffset = 0;
+        else pathYOffset = FHSS_PATH_OFFSET;
+    } else {
+        pathYOffset = packet.frequency === 1 ? -FHSS_PATH_OFFSET : FHSS_PATH_OFFSET;
+    }
+    const x = fhssSender.x + (fhssReceiver.x - fhssSender.x) * t;
+    const y = fhssSender.y + pathYOffset + curveDepth * Math.sin(Math.PI * t);
+    return { x, y };
+}
+
+function fhssStartSimulation(){
+    if(!fhssShouldRenderSimulation()) return;
+
+    fhssSyncCanvasVisibility();
+    fhssClearSimulationState();
+
+    const dataSize = Number(document.getElementById("fhssDataSizeInput").value);
+    if(!Number.isFinite(dataSize) || dataSize <= 0) return;
+
+    const numPackets = Math.ceil(dataSize / PACKET_SIZE);
+    if(numPackets <= 0) return;
+    if(fhssPattern.length < numPackets) return;
+
+    if(fhssJammer && fhssJammer.type === "reactive"){
+        fhssJammer.totalPackets = numPackets;
+        const allowed = Math.ceil(numPackets * (fhssJammer.distance ?? 0));
+        fhssJammer.allowedPackets = Math.max(0, Math.min(numPackets, allowed));
+    }
+
+    for(let i = 0; i < numPackets; i++){
+        const patternValue = fhssPattern[i];
+        fhssTransmissionQueue.push({
+            id: i + 1,
+            index: i,
+            progress: 0,
+            x: fhssSender.x,
+            y: fhssSender.y,
+            frequency: patternValue,
+            path: patternValue === 1 ? "F1" : (patternValue === 2 ? "F2" : (patternValue === 3 ? "F3" : (patternValue === 4 ? "F4" : "F5"))),
+            jammed: false,
+            jammedProgress: 0
+        });
+    }
+
+    if(fhssJammer && fhssJammer.type === "constant"){
+        const packetsToCorrupt = Math.round(numPackets * fhssSelectedJammerStrength);
+        while(fhssCorruptedPacketIndices.length < packetsToCorrupt && fhssCorruptedPacketIndices.length < numPackets){
+            const randIndex = Math.floor(Math.random() * numPackets);
+            if(!fhssCorruptedPacketIndices.includes(randIndex)){
+                fhssCorruptedPacketIndices.push(randIndex);
+            }
+        }
+    }
+
+    fhssSendInterval = setInterval(() => {
+        if(fhssTransmissionQueue.length > 0){
+            fhssPackets.push(fhssTransmissionQueue.shift());
+        } else {
+            clearInterval(fhssSendInterval);
+        }
+    }, 120);
+}
+
+function fhssDrawWave(time){
+    const totalFrequencies = selectedFHSSCount; // 2, 3, 4, or 5
+    const canvasHeight = fhssCanvas.height;
+    const topPadding = 60;
+    const bottomPadding = 60;
+    const usableHeight = canvasHeight - topPadding - bottomPadding;
+    const spacing = usableHeight / (totalFrequencies - 1);
+    const frequencyY = [];
+    for(let i = 0; i < totalFrequencies; i++){
+        frequencyY.push(topPadding + (i * spacing));
+    }
+
+    const drawPath = (lineY) => {
+        fhssCtx.beginPath();
+        for(let t = 0; t <= 1; t += 0.01){
+            const x = fhssSender.x + (fhssReceiver.x - fhssSender.x) * t;
+            const baseY = lineY + 120 * Math.sin(Math.PI * t);
+            const y = baseY + Math.sin((t * 40) + time / 10) * 10;
+            if(t === 0){
+                fhssCtx.moveTo(x, y);
+            } else {
+                fhssCtx.lineTo(x, y);
+            }
+        }
+        fhssCtx.strokeStyle = "white";
+        fhssCtx.lineWidth = 2;
+        fhssCtx.stroke();
+    };
+
+    for(let i = 0; i < frequencyY.length; i++){
+        drawPath(frequencyY[i]);
+    }
+
+    fhssCtx.fillStyle = "white";
+    fhssCtx.font = "20px Arial";
+    for(let i = 0; i < frequencyY.length; i++){
+        fhssCtx.fillText(`F${i + 1}`, fhssSender.x + 30, frequencyY[i] - 32);
+    }
+}
+
+function fhssUpdatePackets(){
+    const jammerRadius = 55;
+
+    fhssPackets.forEach((p, index) => {
+        if(p.jammed){
+            p.jammedProgress += 0.03;
+            p.y += 7;
+            if(p.jammedProgress > 1){
+                fhssPackets.splice(index, 1);
+            }
+            return;
+        }
+
+        p.progress += 0.004;
+        const pos = fhssGetPacketPoint(p);
+        p.x = pos.x;
+        p.y = pos.y;
+
+        const isF1 = p.frequency === 1;
+        const isNearFhssJammer = !!(fhssJammer && Math.hypot(p.x - fhssJammer.x, p.y - fhssJammer.y) <= jammerRadius);
+
+        if(fhssJammer && fhssJammer.type === "constant" && isF1 && fhssCorruptedPacketIndices.includes(p.index)){
+            if(isNearFhssJammer){
+                p.jammed = true;
+                p.jammedProgress = 0;
+            }
+        }
+        if(fhssJammer && fhssJammer.type === "random" && fhssJammer.jammerActive && isF1){
+            if(isNearFhssJammer){
+                p.jammed = true;
+                p.jammedProgress = 0;
+            }
+        }
+        if(fhssJammer && fhssJammer.type === "reactive" && !p.jammed && isF1){
+            const allowedPackets = Number.isFinite(fhssJammer.allowedPackets) ? fhssJammer.allowedPackets : 0;
+            if(p.index >= allowedPackets){
+                p.jammed = true;
+                p.jammedProgress = 0;
+                fhssJammer.isJamming = true;
+                fhssJammer.jamEchoEndTime = Date.now() + 500;
+            }
+        }
+
+        if(p.progress >= 1){
+            fhssPackets.splice(index, 1);
+        }
+    });
+}
+
+function fhssDrawPackets(){
+    fhssPackets.forEach((p) => {
+        fhssCtx.fillStyle = p.jammed ? "red" : "white";
+        fhssCtx.fillRect(p.x - 15, p.y - 12, 30, 24);
+        fhssCtx.fillStyle = "black";
+        fhssCtx.font = "10px Arial";
+        fhssCtx.fillText(p.id, p.x - 8, p.y + 3);
+    });
+}
+
+function drawFhssMenus(drawCtx){
+    drawCtx.fillStyle = "white";
+    drawCtx.font = "14px Arial";
+
+    if(fhssShowAddMenu){
+        drawCtx.fillText("Add Jammer", fhssMenuX, fhssMenuY);
+    }
+
+    if(fhssShowJammerTypeMenu){
+        drawCtx.fillText("Constant Jammer", fhssMenuX, fhssMenuY + 20);
+        drawCtx.fillText("Random Jammer", fhssMenuX, fhssMenuY + 40);
+        drawCtx.fillText("Reactive Jammer", fhssMenuX, fhssMenuY + 60);
+    }
+
+    if(fhssShowStrengthMenu){
+        drawCtx.fillText("0.15", fhssMenuX, fhssMenuY + 20);
+        drawCtx.fillText("0.35", fhssMenuX, fhssMenuY + 40);
+        drawCtx.fillText("0.60", fhssMenuX, fhssMenuY + 60);
+        drawCtx.fillText("0.85", fhssMenuX, fhssMenuY + 80);
+    }
+    if(fhssShowRandomSleepMenu){
+        drawCtx.fillText("0.2s", fhssMenuX, fhssMenuY + 20);
+        drawCtx.fillText("0.5s", fhssMenuX, fhssMenuY + 40);
+        drawCtx.fillText("1s", fhssMenuX, fhssMenuY + 60);
+        drawCtx.fillText("2s", fhssMenuX, fhssMenuY + 80);
+    }
+    if(fhssShowReactiveDistanceMenu){
+        drawCtx.fillText("0.1 m", fhssMenuX, fhssMenuY + 20);
+        drawCtx.fillText("0.3 m", fhssMenuX, fhssMenuY + 40);
+        drawCtx.fillText("0.6 m", fhssMenuX, fhssMenuY + 60);
+        drawCtx.fillText("0.9 m", fhssMenuX, fhssMenuY + 80);
+    }
+}
+
+function drawFhssJammer(drawCtx){
+    if(!fhssJammer) return;
+    drawCtx.drawImage(jammerImg, fhssJammer.x - 30, fhssJammer.y - 30, 60, 60);
+
+    const reactiveActive = fhssJammer.type === "reactive" && fhssJammer.isJamming && Date.now() <= fhssJammer.jamEchoEndTime;
+    const showRings =
+        fhssJammer.type === "constant" ||
+        (fhssJammer.type === "random" && fhssJammer.jammerActive) ||
+        reactiveActive;
+    if(showRings){
+        drawCtx.beginPath();
+        drawCtx.arc(fhssJammer.x, fhssJammer.y, fhssEchoRadius, 0, Math.PI * 2);
+        drawCtx.strokeStyle = "white";
+        drawCtx.stroke();
+
+        drawCtx.beginPath();
+        drawCtx.arc(fhssJammer.x, fhssJammer.y, fhssEchoRadius + 25, 0, Math.PI * 2);
+        drawCtx.stroke();
+
+        drawCtx.beginPath();
+        drawCtx.arc(fhssJammer.x, fhssJammer.y, fhssEchoRadius + 50, 0, Math.PI * 2);
+        drawCtx.stroke();
+
+        fhssEchoRadius += 1;
+        if(fhssEchoRadius > 80){
+            fhssEchoRadius = 0;
+        }
+    } else if(fhssJammer.type === "random" || fhssJammer.type === "reactive"){
+        fhssEchoRadius = 0;
+    }
+
+    if(fhssShowRemoveButton){
+        const size = 18;
+        const offsetX = 26;
+        const offsetY = -38;
+        const x = Math.round(fhssJammer.x + offsetX);
+        const y = Math.round(fhssJammer.y + offsetY);
+        fhssRemoveButtonBounds = { x, y, w: size, h: size };
+
+        drawCtx.save();
+        drawCtx.fillStyle = "rgba(220,0,0,0.95)";
+        drawCtx.strokeStyle = "white";
+        drawCtx.lineWidth = 1.5;
+        drawCtx.beginPath();
+        const r = 4;
+        drawCtx.moveTo(x + r, y);
+        drawCtx.lineTo(x + size - r, y);
+        drawCtx.quadraticCurveTo(x + size, y, x + size, y + r);
+        drawCtx.lineTo(x + size, y + size - r);
+        drawCtx.quadraticCurveTo(x + size, y + size, x + size - r, y + size);
+        drawCtx.lineTo(x + r, y + size);
+        drawCtx.quadraticCurveTo(x, y + size, x, y + size - r);
+        drawCtx.lineTo(x, y + r);
+        drawCtx.quadraticCurveTo(x, y, x + r, y);
+        drawCtx.closePath();
+        drawCtx.fill();
+        drawCtx.stroke();
+
+        drawCtx.strokeStyle = "white";
+        drawCtx.lineWidth = 2.2;
+        drawCtx.lineCap = "round";
+        const inset = 5;
+        drawCtx.beginPath();
+        drawCtx.moveTo(x + inset, y + inset);
+        drawCtx.lineTo(x + size - inset, y + size - inset);
+        drawCtx.moveTo(x + size - inset, y + inset);
+        drawCtx.lineTo(x + inset, y + size - inset);
+        drawCtx.stroke();
+        drawCtx.restore();
+    } else {
+        fhssRemoveButtonBounds = null;
+    }
+}
+
+/* ===== START TRANSMISSION ===== */
+function startTransmission(){
+
+    packets = [];
+    transmissionQueue = [];
+    clearInterval(sendInterval);
+
+    const dataSize = Number(document.getElementById("dataInput").value);
+
+    // Reset dynamic metrics tracking (actual simulation state)
+    simulationStartTime = Date.now();
+    deliveredPackets = 0;
+    deliveredLatencies = [];
+    lastDeliveryTime = null;
+
+    // Calculate total packets based on base packet size
+    const numPackets = Math.ceil(dataSize / PACKET_SIZE);
+    totalPackets = numPackets;
+
+    // Reactive jammer: distance determines how many packets pass before jamming starts.
+    // allowedPackets = ceil(numPackets * distance)
+    if(jammer && jammer.type === "reactive"){
+        jammer.totalPackets = numPackets;
+        const allowed = Math.ceil(numPackets * (jammer.distance ?? 0));
+        jammer.allowedPackets = Math.max(0, Math.min(numPackets, allowed));
+    }
+
+    // Expected baseline network metrics
+    const expectedBandwidth = LINK_RATE; // KB/s
+    const expectedDeliveryTime = dataSize / expectedBandwidth;
+    const expectedThroughput = expectedBandwidth;
+    const expectedLatency = PACKET_SIZE / expectedBandwidth;
+    const expectedJitter = 0; // ideal network
+
+    // Display info
+    document.getElementById("packetInfo").innerText =
+        `Packet Size: ${PACKET_SIZE} KB | Total Packets: ${numPackets}`;
+    document.getElementById("timeInfo").innerText =
+        `Expected Delivery Time: ${expectedDeliveryTime.toFixed(2)} sec`;
+    document.getElementById("bandwidthInfo").innerText =
+        `Expected Bandwidth: ${expectedBandwidth.toFixed(2)} KB/s`;
+    document.getElementById("throughputInfo").innerText =
+        `Expected Throughput: ${expectedThroughput.toFixed(2)} KB/s`;
+    document.getElementById("latencyInfo").innerText =
+        `Expected Latency: ${expectedLatency.toFixed(3)} sec`;
+    document.getElementById("jitterInfo").innerText =
+        `Expected Jitter: ${expectedJitter.toFixed(3)} sec`;
+
+    // Build transmission queue
+    for(let i=0;i<numPackets;i++){
+        transmissionQueue.push({
+            id:i+1,
+            progress:0,
+            x:sender.x,
+            y:sender.y,
+            // For constant jammer corruption
+            jammed:false,
+            jammedProgress:0,
+            index:i,
+            // For reactive jammer detection
+            detectedTime:null
+        });
+    }
+
+    // Preselect which packets will be corrupted for a constant jammer only.
+    corruptedPacketIndices = [];
+    if(jammer && jammer.type === "constant"){
+        const packetsToCorrupt = Math.round(totalPackets * selectedJammerStrength);
+        while(corruptedPacketIndices.length < packetsToCorrupt && corruptedPacketIndices.length < totalPackets){
+            const randIndex = Math.floor(Math.random() * totalPackets);
+            if(!corruptedPacketIndices.includes(randIndex)){
+                corruptedPacketIndices.push(randIndex);
+            }
+        }
+    }
+
+    // Send packets sequentially
+    sendInterval = setInterval(()=>{
+        if(transmissionQueue.length>0){
+            const packet = transmissionQueue.shift();
+            packet.sendTime = Date.now();
+            packets.push(packet);
+        } else {
+            clearInterval(sendInterval);
+        }
+    },120); // 120ms between packets
+}
+
+
+
+/* ===== SIGNAL WAVE ===== */
+function drawWave(time){
+
+ctx.beginPath();
+
+// Always draw the original sender → receiver path (jammer is nearby interference, not a relay node)
+for(let t = 0; t <= 1; t += 0.01){
+
+    let x = sender.x + (receiver.x - sender.x) * t;
+
+    let curveDepth = 250;
+    let baseY = sender.y + curveDepth * Math.sin(Math.PI * t);
+
+    let y = baseY + Math.sin((t * 40) + time/10) * 10;
+
+    ctx.lineTo(x,y);
+}
+
+ctx.strokeStyle = "white";
+ctx.lineWidth = 2;
+ctx.stroke();
+}
+/* ===== MOVE PACKETS ===== */
+function updatePackets(){
+
+packets.forEach((p,index)=>{
+
+    // If packet is already corrupted, play falling animation
+    if(p.jammed){
+        p.jammedProgress += 0.03;
+        p.y += 7; // fall downward
+
+        if(p.jammedProgress > 1){
+            packets.splice(index,1);
+        }
+        return;
+    }
+
+    let speed = 0.004;
+    p.progress += speed;
+
+    let t = p.progress;
+
+    // Packets ALWAYS follow the original sender → receiver curve (jammer does not reroute traffic).
+    p.x = sender.x + (receiver.x - sender.x) * t;
+    let curveDepth = 250;
+    let baseY = sender.y + curveDepth * Math.sin(Math.PI * t);
+    p.y = baseY;
+
+    // Proximity-based interference: jammer affects packets when they pass near it (not when they "reach" it).
+    const jammerRadius = 55; // px
+    const isNearJammer = !!(jammer && Math.hypot(p.x - jammer.x, p.y - jammer.y) <= jammerRadius);
+
+    // Constant jammer only: corrupt preselected packets when they pass near the jammer.
+    if(jammer && jammer.type === "constant" && corruptedPacketIndices.includes(p.index)){
+        if(isNearJammer){
+            p.jammed = true;
+            p.jammedProgress = 0;
+        }
+    }
+
+    // Random jammer: corrupt only packets that pass near the jammer during jam phase.
+    if(jammer && jammer.type === "random" && jammer.jammerActive){
+        if(isNearJammer){
+            p.jammed = true;
+            p.jammedProgress = 0;
+        }
+    }
+
+    // Reactive jammer: PURE threshold-based jamming (no proximity).
+    // First `jammer.allowedPackets` pass safely; all remaining packets are jammed deterministically.
+// Reactive jammer: threshold-based jamming, packet falls from jammer position
+if(jammer && jammer.type === "reactive" && !p.jammed){
+    const allowedPackets = Number.isFinite(jammer.allowedPackets) ? jammer.allowedPackets : 0;
+    if(p.index >= allowedPackets){
+        p.jammed = true;
+        p.jammedProgress = 0;
+
+        // DO NOT change p.x / p.y
+        // Let the packet fall from its current position on the transmission path
+
+        jammer.isJamming = true;
+        jammer.jamEchoEndTime = Date.now() + 500; // echo rings during active jamming
+    }
+}
+    if(p.progress >=1){
+        const now = Date.now();
+        const latency = p.sendTime ? (now - p.sendTime) / 1000 : 0;
+        deliveredPackets += 1;
+        deliveredLatencies.push(latency);
+        lastDeliveryTime = now;
+
+        packets.splice(index,1);
+    }
+
+});
+}
+
+/* ===== DRAW PACKETS ===== */
+function drawPackets(){
+
+    packets.forEach(p=>{
+
+        ctx.fillStyle = p.jammed ? "red" : "white";
+        ctx.fillRect(p.x-15, p.y-12, 30, 24);
+
+        ctx.fillStyle="black";
+        ctx.font="10px Arial";
+        ctx.fillText(p.id, p.x-8, p.y+3);
+    });
+}
+
+/* ===== DRAW MENUS ===== */
+
+function drawMenus(){
+
+    ctx.fillStyle="white";
+    ctx.font="16px Arial";
+
+    const drawHover = (x, y, w, h) => {
+        ctx.fillStyle = "rgba(255,255,255,0.14)";
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = "white";
+    };
+
+    if(showAddMenu){
+        ctx.fillText("Add Jammer", clickX, clickY);
+    }
+
+    if(showJammerTypeMenu){
+        ctx.fillStyle = "rgba(0,0,0,0.85)";
+        ctx.fillRect(menuX - 12, menuY - 22, 140, 92);
+        ctx.fillStyle = "white";
+        ctx.font = "14px Arial";
+        const optionH = 22;
+        const w = 120;
+        if(hoveredMenu === "jammerType" && hoveredMenuItem >= 0 && hoveredMenuItem < 3){
+            drawHover(menuX - 10, menuY + optionH * hoveredMenuItem - 2, w + 10, optionH);
+        }
+        ctx.fillText("Constant Jammer", menuX, menuY + 4);
+        ctx.fillText("Random Jammer", menuX, menuY + 26);
+        ctx.fillText("Reactive Jammer", menuX, menuY + 48);
+    }
+
+    if(showStrengthMenu){
+        ctx.fillStyle = "rgba(0,0,0,0.85)";
+        ctx.fillRect(menuX - 12, menuY - 22, 80, 115);
+        ctx.fillStyle = "white";
+        ctx.font = "14px Arial";
+        ctx.fillText("Strength", menuX - 8, menuY - 5);
+        const optionH = 22;
+        const w = 60;
+        if(hoveredMenu === "strength" && hoveredMenuItem >= 0 && hoveredMenuItem < 4){
+            drawHover(menuX - 10, menuY + optionH * hoveredMenuItem - 2, w + 10, optionH);
+        }
+        ctx.fillText("0.15", menuX, menuY + 18);
+        ctx.fillText("0.35", menuX, menuY + 40);
+        ctx.fillText("0.60", menuX, menuY + 62);
+        ctx.fillText("0.85", menuX, menuY + 84);
+    }
+
+    if(showRandomSleepMenu){
+        ctx.fillStyle = "rgba(0,0,0,0.85)";
+        ctx.fillRect(menuX - 12, menuY - 22, 80, 115);
+        ctx.fillStyle = "white";
+        ctx.font = "14px Arial";
+        ctx.fillText("Sleep time", menuX - 8, menuY - 5);
+        const optionH = 22;
+        const w = 80;
+        if(hoveredMenu === "randomSleep" && hoveredMenuItem >= 0 && hoveredMenuItem < 4){
+            drawHover(menuX - 10, menuY + optionH * hoveredMenuItem - 2, w + 10, optionH);
+        }
+        ctx.fillText("0.2s", menuX, menuY + 18);
+        ctx.fillText("0.5s", menuX, menuY + 40);
+        ctx.fillText("1s", menuX, menuY + 62);
+        ctx.fillText("2s", menuX, menuY + 84);
+    }
+
+    if(showReactiveDistanceMenu){
+        ctx.fillStyle = "rgba(0,0,0,0.85)";
+        ctx.fillRect(menuX - 12, menuY - 22, 100, 115);
+        ctx.fillStyle = "white";
+        ctx.font = "14px Arial";
+        ctx.fillText("Distance", menuX - 8, menuY - 5);
+        const optionH = 22;
+        const w = 90;
+        if(hoveredMenu === "reactiveDistance" && hoveredMenuItem >= 0 && hoveredMenuItem < 4){
+            drawHover(menuX - 10, menuY + optionH * hoveredMenuItem - 2, w + 10, optionH);
+        }
+        ctx.fillText("0.1 m", menuX, menuY + 18);
+        ctx.fillText("0.3 m", menuX, menuY + 40);
+        ctx.fillText("0.6 m", menuX, menuY + 62);
+        ctx.fillText("0.9 m", menuX, menuY + 84);
+    }
+
+    /* REMOVED: canvas-drawn FHSS hop menu — hop options are DOM buttons in #fhssHopDropdown under #applyFhssBtn */
+
+}
+/* ===== DRAW JAMMER ===== */
+
+function drawJammerOnContext(drawCtx, yOffset, includeRemoveButton, advanceEchoRadius){
+    if(!jammer) return;
+
+    const jammerX = jammer.x;
+    const jammerY = jammer.y + yOffset;
+    drawCtx.drawImage(jammerImg, jammerX - 30, jammerY - 30, 60, 60);
+
+    const reactiveActive = jammer.type === "reactive" && jammer.isJamming && Date.now() <= jammer.jamEchoEndTime;
+    const showRings =
+        jammer.type === "constant" ||
+        (jammer.type === "random" && jammer.jammerActive) ||
+        reactiveActive;
+    if(showRings){
+        drawCtx.beginPath();
+        drawCtx.arc(jammerX, jammerY, echoRadius, 0, Math.PI * 2);
+        drawCtx.strokeStyle = "white";
+        drawCtx.stroke();
+
+        drawCtx.beginPath();
+        drawCtx.arc(jammerX, jammerY, echoRadius + 25, 0, Math.PI * 2);
+        drawCtx.stroke();
+
+        drawCtx.beginPath();
+        drawCtx.arc(jammerX, jammerY, echoRadius + 50, 0, Math.PI * 2);
+        drawCtx.stroke();
+
+        if(advanceEchoRadius){
+            echoRadius += 1;
+            if(echoRadius > 80){
+                echoRadius = 0;
+            }
+        }
+    } else if((jammer.type === "random" || jammer.type === "reactive") && advanceEchoRadius){
+        echoRadius = 0;
+    }
+
+    if(!includeRemoveButton){
+        return;
+    }
+    if(showRemoveButton){
+        const size = 18;
+        const offsetX = 26;
+        const offsetY = -38;
+        const x = Math.round(jammerX + offsetX);
+        const y = Math.round(jammerY + offsetY);
+
+        removeButtonBounds = { x, y, w: size, h: size };
+
+        drawCtx.save();
+        drawCtx.fillStyle = "rgba(220,0,0,0.95)";
+        drawCtx.strokeStyle = "white";
+        drawCtx.lineWidth = 1.5;
+
+        drawCtx.beginPath();
+        const r = 4;
+        drawCtx.moveTo(x + r, y);
+        drawCtx.lineTo(x + size - r, y);
+        drawCtx.quadraticCurveTo(x + size, y, x + size, y + r);
+        drawCtx.lineTo(x + size, y + size - r);
+        drawCtx.quadraticCurveTo(x + size, y + size, x + size - r, y + size);
+        drawCtx.lineTo(x + r, y + size);
+        drawCtx.quadraticCurveTo(x, y + size, x, y + size - r);
+        drawCtx.lineTo(x, y + r);
+        drawCtx.quadraticCurveTo(x, y, x + r, y);
+        drawCtx.closePath();
+        drawCtx.fill();
+        drawCtx.stroke();
+
+        drawCtx.strokeStyle = "white";
+        drawCtx.lineWidth = 2.2;
+        drawCtx.lineCap = "round";
+        const inset = 5;
+        drawCtx.beginPath();
+        drawCtx.moveTo(x + inset, y + inset);
+        drawCtx.lineTo(x + size - inset, y + size - inset);
+        drawCtx.moveTo(x + size - inset, y + inset);
+        drawCtx.lineTo(x + inset, y + size - inset);
+        drawCtx.stroke();
+        drawCtx.restore();
+    } else {
+        removeButtonBounds = null;
+    }
+}
+
+function drawJammer(){
+    drawJammerOnContext(ctx, 0, true, true);
+}
+
+function updateActualMetricsDisplay(){
+
+    let elapsed = 0;
+
+    if(simulationStartTime){
+        // If ALL packets are delivered → freeze time
+        if(deliveredPackets >= totalPackets && lastDeliveryTime){
+            elapsed = (lastDeliveryTime - simulationStartTime) / 1000;
+        } else {
+            // Still transmitting → keep counting
+            elapsed = (Date.now() - simulationStartTime) / 1000;
+        }
+    }
+
+    const deliveredKB = deliveredPackets * PACKET_SIZE;
+    const throughput = elapsed > 0 ? (deliveredKB / elapsed) : 0;
+
+    const avgLatency = deliveredLatencies.length > 0
+        ? deliveredLatencies.reduce((a,b)=>a+b,0) / deliveredLatencies.length
+        : null;
+
+    let jitter = null;
+    if(deliveredLatencies.length > 1){
+        let sumDiff = 0;
+        for(let i=1;i<deliveredLatencies.length;i++){
+            sumDiff += Math.abs(deliveredLatencies[i] - deliveredLatencies[i-1]);
+        }
+        jitter = sumDiff / (deliveredLatencies.length - 1);
+    }
+
+    document.getElementById("actualTotalPackets").innerText =
+        `Total Packets Received: ${deliveredPackets}`;
+    document.getElementById("actualDataSize").innerText =
+        `Data Size Received: ${deliveredKB.toFixed(2)}`;
+    document.getElementById("actualDeliveryTime").innerText =
+        `Actual Delivery Time: ${elapsed.toFixed(2)} sec`;
+    document.getElementById("actualBandwidth").innerText =
+        `Actual Bandwidth: ${throughput.toFixed(2)} KB/s`;
+    document.getElementById("actualThroughput").innerText =
+        `Actual Throughput: ${throughput.toFixed(2)} KB/s`;
+    document.getElementById("actualLatency").innerText =
+        `Actual Latency: ${avgLatency !== null ? avgLatency.toFixed(3) : "-"} sec`;
+    document.getElementById("actualJitter").innerText =
+        `Actual Jitter: ${jitter !== null ? jitter.toFixed(3) : "-"} sec`;
+}
+
+let time=0;
+function animate(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    // Do not auto-hide while hovering; hide is handled by mousemove leave logic.
+
+    // Random jammer: continuous sleep/jam cycle (jam duration = sleep duration)
+    if(jammer && jammer.type === "random" && jammer.sleepTime != null){
+        const now = Date.now();
+        const elapsedSec = (now - randomJammerPhaseStartTime) / 1000;
+        if(randomJammerPhase === "sleep" && elapsedSec >= jammer.sleepTime){
+            randomJammerPhase = "jam";
+            randomJammerPhaseStartTime = now;
+            jammer.jammerActive = true;
+        } else if(randomJammerPhase === "jam" && elapsedSec >= jammer.sleepTime){
+            randomJammerPhase = "sleep";
+            randomJammerPhaseStartTime = now;
+            jammer.jammerActive = false;
+        }
+    }
+
+    drawWave(time);
+    updatePackets();
+    drawPackets();
+    drawMenus();
+    drawJammer();
+    updateActualMetricsDisplay();
+
+    time += 2;
+
+    requestAnimationFrame(animate);
+}
+
+let fhssTime = 0;
+function fhssAnimate(){
+    if(!fhssShouldRenderSimulation()){
+        fhssCtx.clearRect(0, 0, fhssCanvas.width, fhssCanvas.height);
+        requestAnimationFrame(fhssAnimate);
+        return;
+    }
+
+    fhssCtx.clearRect(0, 0, fhssCanvas.width, fhssCanvas.height);
+    if(fhssJammer && fhssJammer.type === "random" && fhssJammer.sleepTime != null && fhssRunning && !fhssPaused){
+        const now = Date.now();
+        const elapsedSec = (now - fhssRandomJammerPhaseStartTime) / 1000;
+        if(fhssRandomJammerPhase === "sleep" && elapsedSec >= fhssJammer.sleepTime){
+            fhssRandomJammerPhase = "jam";
+            fhssRandomJammerPhaseStartTime = now;
+            fhssJammer.jammerActive = true;
+        } else if(fhssRandomJammerPhase === "jam" && elapsedSec >= fhssJammer.sleepTime){
+            fhssRandomJammerPhase = "sleep";
+            fhssRandomJammerPhaseStartTime = now;
+            fhssJammer.jammerActive = false;
+        }
+    }
+    fhssDrawWave(fhssTime);
+    if(fhssRunning && !fhssPaused){
+        fhssUpdatePackets();
+    }
+    fhssDrawPackets();
+    drawFhssMenus(fhssCtx);
+    drawFhssJammer(fhssCtx);
+    fhssTime += 2;
+    requestAnimationFrame(fhssAnimate);
+}
+
+animate();
+fhssAnimate();
+</script>
+
+</body>
+</html>
